@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>School Test App</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    input, select { padding: 8px; margin: 5px; border: 1px solid #ccc; border-radius: 4px; }
+    button { padding: 8px 16px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button.del { background: #e53935; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+    th { background: #f5f5f5; }
+    #status { color: green; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h2>🏫 Student Register (Test)</h2>
+
+  <input id="name" type="text" placeholder="Student Name" />
+  <input id="class" type="text" placeholder="Class (e.g. 10A)" />
+  <button onclick="addStudent()">Add Student</button>
+  <p id="status"></p>
+
+  <table>
+    <thead><tr><th>Name</th><th>Class</th><th>Action</th></tr></thead>
+    <tbody id="list"></tbody>
+  </table>
+
+  <script>
+    async function loadStudents() {
+      const res = await fetch('/api/students');
+      const students = await res.json();
+      const list = document.getElementById('list');
+      list.innerHTML = students.map(s => `
+        <tr>
+          <td>${s.name}</td>
+          <td>${s.className}</td>
+          <td><button class="del" onclick="deleteStudent('${s._id}')">Delete</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function addStudent() {
+      const name = document.getElementById('name').value.trim();
+      const className = document.getElementById('class').value.trim();
+      if (!name || !className) return alert('Fill in both fields!');
+      const res = await fetch('/api/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, className })
+      });
+      if (res.ok) {
+        document.getElementById('name').value = '';
+        document.getElementById('class').value = '';
+        document.getElementById('status').textContent = '✅ Student added!';
+        setTimeout(() => document.getElementById('status').textContent = '', 2000);
+        loadStudents();
+      }
+    }
+
+    async function deleteStudent(id) {
+      await fetch(`/api/students/${id}`, { method: 'DELETE' });
+      loadStudents();
+    }
+
+    loadStudents();
+  </script>
+</body>
+</html>
